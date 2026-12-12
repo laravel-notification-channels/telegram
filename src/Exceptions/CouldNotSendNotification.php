@@ -16,7 +16,7 @@ final class CouldNotSendNotification extends Exception
     /**
      * Thrown when Telegram responds with an error (4xx or 5xx).
      */
-    public static function telegramRespondedWithAnError(BadResponseException $exception): self
+    public static function telegramRespondedWithAnError(BadResponseException $exception, ?string $token = null): self
     {
         $response = $exception->getResponse();
         $statusCode = $response->getStatusCode();
@@ -26,7 +26,29 @@ final class CouldNotSendNotification extends Exception
             ? $result['description']
             : 'no description given';
 
-        return new self("Telegram responded with an error `{$statusCode} - {$description}`", 0, $exception);
+        // The Guzzle exception is deliberately not chained as "previous":
+        // its message contains the request URL, which embeds the bot token
+        // (https://api.telegram.org/bot<token>/...), and exception loggers
+        // print the whole chain.
+        return new self('Telegram responded with an error `'.$statusCode.' - '.self::redactToken($description, $token).'`');
+    }
+
+    /**
+     * Remove the bot token from a message before it is logged or displayed.
+     *
+     * Guzzle exception messages contain the full request URL, and the Bot
+     * API puts the token in the URL path, so timeouts and connection
+     * failures would otherwise leak the token into logs and error reports.
+     */
+    private static function redactToken(string $message, ?string $token = null): string
+    {
+        if ($token !== null && $token !== '') {
+            $message = str_replace([$token, urlencode($token)], '***', $message);
+        }
+
+        // Also catch tokens we were not told about, e.g. in a URL copied
+        // into a message by an underlying HTTP client.
+        return preg_replace('/bot\d+:[A-Za-z0-9_-]+/', 'bot***', $message) ?? $message;
     }
 
     /**
@@ -40,9 +62,9 @@ final class CouldNotSendNotification extends Exception
     /**
      * Thrown when we're unable to communicate with Telegram.
      */
-    public static function couldNotCommunicateWithTelegram(string $message): self
+    public static function couldNotCommunicateWithTelegram(string $message, ?string $token = null): self
     {
-        return new self("The communication with Telegram failed. `{$message}`");
+        return new self('The communication with Telegram failed. `'.self::redactToken($message, $token).'`');
     }
 
     /**

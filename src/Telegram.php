@@ -391,9 +391,9 @@ class Telegram
                     continue;
                 }
 
-                throw CouldNotSendNotification::telegramRespondedWithAnError($exception);
+                throw CouldNotSendNotification::telegramRespondedWithAnError($exception, $this->token);
             } catch (Exception $exception) {
-                throw CouldNotSendNotification::couldNotCommunicateWithTelegram($exception->getMessage());
+                throw CouldNotSendNotification::couldNotCommunicateWithTelegram($exception->getMessage(), $this->token);
             }
         } while (true);
     }
