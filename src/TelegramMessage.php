@@ -101,6 +101,7 @@ final class TelegramMessage extends TelegramBase implements TelegramSenderContra
     }
 
     /**
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $mergeData
      */

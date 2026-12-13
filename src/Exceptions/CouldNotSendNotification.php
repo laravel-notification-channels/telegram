@@ -42,7 +42,7 @@ final class CouldNotSendNotification extends Exception
      */
     private static function redactToken(string $message, ?string $token = null): string
     {
-        if ($token !== null && $token !== '') {
+        if ($token !== null) {
             $message = str_replace([$token, urlencode($token)], '***', $message);
         }
 
