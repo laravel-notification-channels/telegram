@@ -213,6 +213,7 @@ class TelegramFile extends TelegramBase implements TelegramSenderContract
     /**
      * Use a Laravel Blade view as the content.
      *
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $mergeData
      */

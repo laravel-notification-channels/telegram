@@ -81,6 +81,7 @@ class TelegramRichMessage extends TelegramBase implements TelegramSenderContract
     /**
      * Render a Blade view as the HTML content of the rich message.
      *
+     * @param  view-string  $view
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $mergeData
      */
