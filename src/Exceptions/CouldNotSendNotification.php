@@ -16,7 +16,7 @@ final class CouldNotSendNotification extends Exception
     /**
      * Thrown when Telegram responds with an error (4xx or 5xx).
      */
-    public static function telegramRespondedWithAnError(BadResponseException $exception): self
+    public static function telegramRespondedWithAnError(BadResponseException $exception, ?string $token = null): self
     {
         $response = $exception->getResponse();
         $statusCode = $response->getStatusCode();
@@ -26,7 +26,16 @@ final class CouldNotSendNotification extends Exception
             ? $result['description']
             : 'no description given';
 
-        return new self("Telegram responded with an error `{$statusCode} - {$description}`", 0, $exception);
+        // The Guzzle exception message and its request URI contain the bot
+        // token (`/bot<token>/...`), so it must not be chained as previous
+        // when a token is known: logging the chain would leak the token.
+        $previous = $token === null || $token === '' ? $exception : null;
+
+        return new self(
+            'Telegram responded with an error `'.$statusCode.' - '.self::redactToken($description, $token).'`',
+            0,
+            $previous
+        );
     }
 
     /**
@@ -40,9 +49,22 @@ final class CouldNotSendNotification extends Exception
     /**
      * Thrown when we're unable to communicate with Telegram.
      */
-    public static function couldNotCommunicateWithTelegram(string $message): self
+    public static function couldNotCommunicateWithTelegram(string $message, ?string $token = null): self
     {
-        return new self("The communication with Telegram failed. `{$message}`");
+        return new self('The communication with Telegram failed. `'.self::redactToken($message, $token).'`');
+    }
+
+    /**
+     * Hide the bot token in a message. Transport errors embed the request
+     * URL, which carries the token as `/bot<token>/...`.
+     */
+    private static function redactToken(string $message, ?string $token): string
+    {
+        if ($token !== null && $token !== '') {
+            $message = str_replace($token, '***', $message);
+        }
+
+        return preg_replace('#(/bot)[^/\s\'"]+#', '$1***', $message) ?? $message;
     }
 
     /**
