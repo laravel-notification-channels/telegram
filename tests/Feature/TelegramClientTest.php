@@ -626,3 +626,25 @@ it('wraps generic communication exceptions', function () {
         'text' => 'Hello',
     ]);
 })->throws(CouldNotSendNotification::class, 'The communication with Telegram failed. `Connection refused`');
+
+it('redacts the bot token from wrapped communication exceptions', function () {
+    $http = Mockery::mock(HttpClient::class);
+    $http->shouldReceive('post')
+        ->once()
+        ->andThrow(new RuntimeException(
+            'cURL error 28: Operation timed out for https://api.telegram.org/bot123456:secret-token/sendMessage'
+        ));
+
+    $telegram = new Telegram('123456:secret-token', $http);
+
+    try {
+        $telegram->sendMessage([
+            'chat_id' => 12345,
+            'text' => 'Hello',
+        ]);
+        $this->fail('Expected CouldNotSendNotification to be thrown.');
+    } catch (CouldNotSendNotification $exception) {
+        expect($exception->getMessage())->not->toContain('123456:secret-token')
+            ->and($exception->getMessage())->toContain('bot***/sendMessage');
+    }
+});

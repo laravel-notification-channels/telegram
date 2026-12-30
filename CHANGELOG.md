@@ -4,6 +4,8 @@ All notable changes to `telegram` will be documented in this file
 
 ## Unreleased
 
+- Redact the bot token from `CouldNotSendNotification` messages: transport errors embed the request URL (`/bot<token>/...`), and the Guzzle exception is no longer chained as `previous` when a token is known, so logging the exception cannot leak the token.
+
 ## 8.0 - 2026-09-04
 
 ### What's Changed
